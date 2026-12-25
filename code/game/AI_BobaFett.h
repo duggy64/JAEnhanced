@@ -1,3 +1,6 @@
+#ifndef __AI_BOBAFETT_H__
+#define __AI_BOBAFETT_H__
+
 #define BOBA_MISSILE_ROCKET 0
 #define BOBA_MISSILE_LASER	1
 #define BOBA_MISSILE_DART	2
@@ -19,3 +22,5 @@ typedef struct wristWeapon_s {
 	qboolean leftBolt;
 	qboolean hold;
 } wristWeapon_t;
+
+#endif //__AI_BOBAFETT_H__
