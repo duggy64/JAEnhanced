@@ -26,6 +26,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "bg_local.h"
 #include "g_functions.h"
 #include "wp_saber.h"
+#include "g_slice.h"	// NEW
 #include "g_vehicles.h"
 #include "../qcommon/tri_coll_test.h"
 #include "../cgame/cg_local.h"
@@ -6188,6 +6189,8 @@ void WP_SaberDamageTrace( gentity_t *ent, int saberNum, int bladeNum )
 			}
 		}
 	}
+	
+	G_SliceTrackContacts( ent, saberNum, bladeNum, baseDamage, ( saberHitFraction < 1.0f && !brokenParry ) ? saberHitLocation : NULL );	// NEW
 
 	if ( WP_SaberApplyDamage( ent, baseDamage, baseDFlags, brokenParry, saberNum, bladeNum, (qboolean)(saberNum==0&&ent->client->ps.saberInFlight) ) )
 	{//actually did damage to something

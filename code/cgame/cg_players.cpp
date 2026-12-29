@@ -29,6 +29,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "../game/ghoul2_shared.h"
 #include "../game/anims.h"
 #include "../game/wp_saber.h"
+#include "../game/g_slice.h"	// NEW
 #include "../game/g_vehicles.h"
 #include "../Rufl/hstring.h"
 
@@ -7020,6 +7021,7 @@ Ghoul2 Insert End
 	//store where saber is this frame
 	VectorCopy( org_, cent->gent->client->ps.saber[saberNum].blade[bladeNum].muzzlePoint );
 	VectorCopy( axis_[0], cent->gent->client->ps.saber[saberNum].blade[bladeNum].muzzleDir );
+	G_SliceDrawnBlade( cent->gent, saberNum, bladeNum );	// NEW
 	if ( saberNum == 0 && bladeNum == 0 )
 	{
 		VectorCopy( org_, cent->gent->client->renderInfo.muzzlePoint );
@@ -7071,6 +7073,7 @@ Ghoul2 Insert End
 			VectorCopy( cent->lerpOrigin, rootOrigin );
 		}
 		gi.trace( &trace, rootOrigin, NULL, NULL, cent->gent->client->ps.saber[saberNum].blade[bladeNum].muzzlePoint, cent->currentState.number, CONTENTS_SOLID, (EG2_Collision)0, 0 );
+		G_SlicePassThrough( cent->gent, &trace, rootOrigin, cent->gent->client->ps.saber[saberNum].blade[bladeNum].muzzlePoint, CONTENTS_SOLID );	// NEW
 	}
 
 	if ( trace.fraction < 1.0f )
@@ -7119,6 +7122,7 @@ Ghoul2 Insert End
 			else
 			{//tracing from base to end
 				gi.trace( &trace, org_, NULL, NULL, end, cent->currentState.clientNum, traceMask|CONTENTS_WATER|CONTENTS_SLIME, (EG2_Collision)0, 0 );
+				G_SlicePassThrough( cent->gent, &trace, org_, end, traceMask|CONTENTS_WATER|CONTENTS_SLIME );	// NEW
 			}
 
 			if ( trace.fraction < 1.0f )

@@ -27,6 +27,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "g_nav.h"
 #include "g_roff.h"
 #include "g_navigator.h"
+#include "g_slice.h"	// NEW
 #include "b_local.h"
 #include "anims.h"
 #include "objectives.h"
@@ -872,7 +873,8 @@ void InitGame(  const char *mapname, const char *spawntarget, int checkSum, cons
 	Rail_Reset();
 	Troop_Reset();
 	Pilot_Reset();
-
+	G_SliceInit();	// NEW
+	
 	IT_LoadItemParms ();
 
 	ClearRegisteredItems();

@@ -94,6 +94,7 @@ set(SPGameGameFiles
 	"${SPDir}/game/g_roff.cpp"
 	"${SPDir}/game/g_savegame.cpp"
 	"${SPDir}/game/g_session.cpp"
+	"${SPDir}/game/g_slice.cpp"	# NEW
 	"${SPDir}/game/g_spawn.cpp"
 	"${SPDir}/game/g_svcmds.cpp"
 	"${SPDir}/game/g_target.cpp"
@@ -173,6 +174,7 @@ set(SPGameGameFiles
 	"${SPDir}/game/g_public.h"
 	"${SPDir}/game/g_roff.h"
 	"${SPDir}/game/g_shared.h"
+	"${SPDir}/game/g_slice.h"	# NEW
 	"${SPDir}/game/genericparser2.h"
 	"${SPDir}/game/ghoul2_shared.h"
 	"${SPDir}/game/hitlocs.h"
