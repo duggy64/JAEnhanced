@@ -9,6 +9,8 @@
 #include "../qcommon/qfiles.h"
 
 #define SLICE_MAX_TRIS	4096
+#define SLICE_MAX_PROPS	16		// how many props one blade can go through at once
+#define TRIS 3 // three corners per triangle
 
 static vec3_t	sliceTris[SLICE_MAX_TRIS][3];	// the three corners of every triangle in the last model we loaded
 static int		sliceNumTris;
@@ -19,7 +21,6 @@ static void Slice_LoadMesh( const gentity_t *prop )
 	static char	loaded[MAX_QPATH];
 	char		name[MAX_QPATH] = "";
 	md3Header_t	*model;
-	int			i, j, k;
 
 	if ( !prop->bmodel )
 	{//glass and breakable walls are part of the map, so they have no model file
@@ -45,17 +46,17 @@ static void Slice_LoadMesh( const gentity_t *prop )
 	{//a model is made of surfaces, and each one has its own list of corners
 		const byte	*data = (byte *)model + model->ofsSurfaces;
 
-		for ( i = 0; i < model->numSurfaces; i++ )
+		for (int i = 0; i < model->numSurfaces; i++ )
 		{
 			const md3Surface_t		*surf = (md3Surface_t *)data;
 			const md3Triangle_t		*tri = (md3Triangle_t *)( data + surf->ofsTriangles );
 			const md3XyzNormal_t	*vert = (md3XyzNormal_t *)( data + surf->ofsXyzNormals );
 
-			for ( j = 0; j < surf->numTriangles && sliceNumTris < SLICE_MAX_TRIS; j++, sliceNumTris++ )
+			for (int j = 0; j < surf->numTriangles && sliceNumTris < SLICE_MAX_TRIS; j++, sliceNumTris++ )
 			{
-				for ( k = 0; k < 9; k++ )
+				for (int k = 0; k < TRIS * 3; k++ )
 				{//three corners, each with an x, y and z
-					sliceTris[sliceNumTris][k/3][k%3] = vert[tri[j].indexes[k/3]].xyz[k%3] * MD3_XYZ_SCALE;
+					sliceTris[sliceNumTris][k/TRIS][k%TRIS] = vert[tri[j].indexes[k/TRIS]].xyz[k%TRIS] * MD3_XYZ_SCALE;
 				}
 			}
 			data += surf->ofsEnd;
@@ -70,8 +71,7 @@ static void Slice_ShowMesh( const gentity_t *prop )
 {
 	const centity_t	*cent = &cg_entities[prop->s.number];
 	refEntity_t		line;
-	vec3_t			corner[3];
-	int				i, j, k;
+	vec3_t			corner[TRIS];
 
 	memset( &line, 0, sizeof( line ) );
 	line.reType = RT_LINE;
@@ -84,17 +84,17 @@ static void Slice_ShowMesh( const gentity_t *prop )
 	VectorCopy( prop->s.modelScale, line.modelScale );
 	ScaleModelAxis( &line );
 
-	for ( i = 0; i < sliceNumTris && i < 500; i++ )
+	for (int i = 0; i < sliceNumTris && i < 500; i++ )
 	{//that's up to 1500 lines, and the game can only draw 2047 things at once
-		for ( j = 0; j < 3; j++ )
+		for (int j = 0; j < 3; j++ )
 		{
 			VectorCopy( cent->lerpOrigin, corner[j] );
-			for ( k = 0; k < 3; k++ )
+			for (int k = 0; k < 3; k++ )
 			{
 				VectorMA( corner[j], sliceTris[i][j][k], line.axis[k], corner[j] );
 			}
 		}
-		for ( j = 0; j < 3; j++ )
+		for (int j = 0; j < 3; j++ )
 		{
 			VectorCopy( corner[j], line.origin );
 			VectorCopy( corner[(j+1)%3], line.oldorigin );
@@ -118,30 +118,47 @@ void G_SliceDrawnBlade( gentity_t *ent, int saberNum, int bladeNum )
 	CG_TestLine( blade->muzzlePoint, tip, 500, 0x00ff00, 1 );
 }
 
-// Called when the game has just checked what the blade runs into, to cut it short there. If that's something a saber
-// can break, check again as if it wasn't there.
-void G_SlicePassThrough( gentity_t *ent, trace_t *trace, const vec3_t start, const vec3_t end, int mask )
+// Called when the game has just checked what the blade runs into, to cut it short there. As long as that's something a
+// saber can break, check again as if it wasn't there.
+void G_SlicePassThrough(gentity_t* ent, trace_t* trace, const vec3_t start, const vec3_t end, int mask)
 {
 	static int	shown;
-	gentity_t	*hit = &g_entities[trace->entityNum];
-	int			contents = hit->contents;
+	gentity_t* passed[SLICE_MAX_PROPS];
+	int			contents[SLICE_MAX_PROPS];
+	int			count = 0;
 
-	if ( ent != player || hit->client || !hit->takedamage || !hit->e_DieFunc || (hit->flags&FL_DMG_BY_HEAVY_WEAP_ONLY) )
-	{//nothing there, or it's a wall, a door, a character, or too tough for a saber
+	if (trace->fraction >= 1.0f || trace->entityNum < 0 || trace->entityNum >= ENTITYNUM_WORLD) {
 		return;
 	}
 
-	if ( shown != cg.clientFrame )
-	{//one prop per frame is enough
-		shown = cg.clientFrame;
-		Slice_LoadMesh( hit );
-		Slice_ShowMesh( hit );
+	while (ent == player && count < SLICE_MAX_PROPS && trace->entityNum < ENTITYNUM_WORLD)
+	{//hit something, and it's not the map itself
+		gentity_t* hit = &g_entities[trace->entityNum];
+
+		if (hit->client || !hit->takedamage || !hit->e_DieFunc || (hit->flags & FL_DMG_BY_HEAVY_WEAP_ONLY))
+		{//a door, a character, or too tough for a saber
+			break;
+		}
+
+		if (shown != cg.clientFrame)
+		{//one prop per frame is enough
+			shown = cg.clientFrame;
+			Slice_LoadMesh(hit);
+			Slice_ShowMesh(hit);
+		}
+
+		passed[count] = hit;
+		contents[count] = hit->contents;
+		count++;
+		hit->contents = 0;		// the game's check skips anything with no contents
+		gi.trace(trace, start, NULL, NULL, end, ent->s.number, mask, (EG2_Collision)0, 0);
 	}
 
-	hit->contents = 0;		// the game's check skips anything with no contents
-	gi.trace( trace, start, NULL, NULL, end, ent->s.number, mask, (EG2_Collision)0, 0 );
-	G_SlicePassThrough( ent, trace, start, end, mask );		// there may be another one behind it
-	hit->contents = contents;
+	while (count > 0)
+	{//put them back the way they were
+		count--;
+		passed[count]->contents = contents[count];
+	}
 }
 
 // Empty for now. The other files still call these, so they have to exist.
