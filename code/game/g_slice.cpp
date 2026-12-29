@@ -22,20 +22,23 @@ static void Slice_LoadMesh( const gentity_t *prop )
 	char		name[MAX_QPATH] = "";
 	md3Header_t	*model;
 
-	if ( !prop->bmodel )
-	{//glass and breakable walls are part of the map, so they have no model file
+	if ( !prop->bmodel ) {
+		//glass and breakable walls are part of the map, so they have no model file
 		gi.GetConfigstring( CS_MODELS + prop->s.modelindex, name, sizeof( name ) );
 	}
-	if ( !strcmp( name, loaded ) )
-	{//we already have this one
+
+	if ( !strcmp( name, loaded ) ) {
+		//we already have this one
 		return;
 	}
+
 	Q_strncpyz( loaded, name, sizeof( loaded ) );
 	sliceNumTris = 0;
-	if ( !name[0] )
-	{
+
+	if ( !name[0] ) {
 		return;
 	}
+
 	if ( gi.FS_ReadFile( name, (void **)&model ) <= 0 )
 	{
 		gi.Printf( "Slice_LoadMesh: can't find %s\n", name );
@@ -54,8 +57,8 @@ static void Slice_LoadMesh( const gentity_t *prop )
 
 			for (int j = 0; j < surf->numTriangles && sliceNumTris < SLICE_MAX_TRIS; j++, sliceNumTris++ )
 			{
-				for (int k = 0; k < TRIS * 3; k++ )
-				{//three corners, each with an x, y and z
+				for (int k = 0; k < TRIS * 3; k++ ) {
+					//three corners, each with an x, y and z
 					sliceTris[sliceNumTris][k/TRIS][k%TRIS] = vert[tri[j].indexes[k/TRIS]].xyz[k%TRIS] * MD3_XYZ_SCALE;
 				}
 			}
@@ -89,8 +92,7 @@ static void Slice_ShowMesh( const gentity_t *prop )
 		for (int j = 0; j < 3; j++ )
 		{
 			VectorCopy( cent->lerpOrigin, corner[j] );
-			for (int k = 0; k < 3; k++ )
-			{
+			for (int k = 0; k < 3; k++ ) {
 				VectorMA( corner[j], sliceTris[i][j][k], line.axis[k], corner[j] );
 			}
 		}
@@ -106,8 +108,8 @@ static void Slice_ShowMesh( const gentity_t *prop )
 // Called every time a blade is drawn. Draws a line along it that stays for half a second.
 void G_SliceDrawnBlade( gentity_t *ent, int saberNum, int bladeNum )
 {
-	if ( ent != player || cg.frametime <= 0 )
-	{//only the player's saber, and no new lines while the game is paused
+	if ( ent != player || cg.frametime <= 0 ) {
+		//only the player's saber, and no new lines while the game is paused
 		return;
 	}
 
@@ -134,10 +136,25 @@ void G_SlicePassThrough(gentity_t* ent, trace_t* trace, const vec3_t start, cons
 	while (ent == player && count < SLICE_MAX_PROPS && trace->entityNum < ENTITYNUM_WORLD)
 	{//hit something, and it's not the map itself
 		gentity_t* hit = &g_entities[trace->entityNum];
+		qboolean alreadyPassed = qfalse;
 
-		if (hit->client || !hit->takedamage || !hit->e_DieFunc || (hit->flags & FL_DMG_BY_HEAVY_WEAP_ONLY))
-		{//a door, a character, or too tough for a saber
+		if (hit->client || !hit->takedamage || !hit->e_DieFunc || (hit->flags & FL_DMG_BY_HEAVY_WEAP_ONLY)) {
+			//a door, a character, or too tough for a saber
 			break;
+		}
+
+		if (hit->contents == 0) {
+			//the prop was already passed or has no collision contents
+			break;
+		}
+
+		for (int i = 0; i < count; i++)
+		{
+			if (passed[i] == hit)
+			{
+				alreadyPassed = qtrue;
+				break;
+			}
 		}
 
 		if (shown != cg.clientFrame)
