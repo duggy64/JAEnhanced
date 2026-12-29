@@ -1,0 +1,1 @@
+cmake -G "Visual Studio 18 2026" -A Win32 -S . -B build "-DCMAKE_POLICY_VERSION_MINIMUM=3.5"
